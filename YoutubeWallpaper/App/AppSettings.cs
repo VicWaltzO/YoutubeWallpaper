@@ -14,6 +14,7 @@ internal sealed record AppSettings
     {
         LastUrl = Playback.YouTubeUrlParser.TryParse(LastUrl, out var source, out _) ? source!.CanonicalUrl : "",
         Volume = Volume is >= 0 and <= 100 ? Volume : 20,
-        Opacity = Opacity is >= 0 and <= 100 ? Opacity : 85
+        Opacity = Opacity is >= 0 and <= 100 ? Opacity : 85,
+        QualityMode = VisualQuality.Normalize(QualityMode)
     };
 }

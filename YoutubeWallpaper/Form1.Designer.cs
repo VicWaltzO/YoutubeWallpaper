@@ -13,6 +13,7 @@ partial class Form1
     private Label errorLabel = null!;
     private AnimatedButton applyButton = null!;
     private AnimatedButton stopButton = null!;
+    private AnimatedButton qualityButton = null!;
 
     protected override void Dispose(bool disposing)
     {
@@ -40,7 +41,7 @@ partial class Form1
             ColumnCount = 1, RowCount = 11
         };
         layout.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
-        foreach (int height in new[] { 60, 8, 128, 12, 158, 12, 24, 8, 54, 52 })
+        foreach (int height in new[] { 60, 8, 116, 12, 158, 12, 36, 8, 54, 52 })
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, height));
         layout.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
@@ -120,7 +121,18 @@ partial class Form1
         sliders.Controls.Add(intensityCard, 0, 0);
         sliders.Controls.Add(volumeCard, 1, 0);
         layout.Controls.Add(sliders, 0, 4);
-        var quality = Caption("Calidad de vídeo  ·  Automática", 9F, FontStyle.Regular, Theme.Muted);
+        var quality = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.Transparent, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
+        quality.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 182));
+        quality.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+        qualityButton = new AnimatedButton
+        {
+            Text = "Calidad visual: Auto", Dock = DockStyle.Fill, Margin = new Padding(0, 0, 8, 0),
+            Font = new Font("Segoe UI", 9F, FontStyle.Bold), TabIndex = 3,
+            AccessibleName = "Cambiar calidad visual",
+            AccessibleDescription = "Alterna Auto, Máxima y Económica. Cambia el tamaño de renderizado; YouTube decide la calidad del flujo."
+        };
+        quality.Controls.Add(qualityButton, 0, 0);
+        quality.Controls.Add(Caption("YouTube adapta la calidad del flujo", 8F, FontStyle.Regular, Theme.Muted), 1, 0);
         layout.Controls.Add(quality, 0, 6);
 
         var actions = new TableLayoutPanel { Dock = DockStyle.Fill, BackColor = Color.Transparent, ColumnCount = 2, RowCount = 1, Margin = Padding.Empty };
@@ -129,12 +141,12 @@ partial class Form1
         applyButton = new AnimatedButton
         {
             Text = "&Aplicar wallpaper", Primary = true, Dock = DockStyle.Fill, Margin = new Padding(0, 0, 8, 0),
-            Font = new Font("Segoe UI", 10.5F, FontStyle.Bold), TabIndex = 3
+            Font = new Font("Segoe UI", 10.5F, FontStyle.Bold), TabIndex = 4
         };
         stopButton = new AnimatedButton
         {
             Text = "&Detener", Dock = DockStyle.Fill, Margin = Padding.Empty,
-            Font = new Font("Segoe UI", 10F, FontStyle.Bold), Enabled = false, TabIndex = 4
+            Font = new Font("Segoe UI", 10F, FontStyle.Bold), Enabled = false, TabIndex = 5
         };
         actions.Controls.Add(applyButton, 0, 0);
         actions.Controls.Add(stopButton, 1, 0);

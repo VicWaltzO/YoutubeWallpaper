@@ -42,7 +42,7 @@ También se admite el host móvil y el parámetro index positivo en playlists. S
 
 - **Intensidad visual 0–100 %:** aplica un filtro de brillo al reproductor. 0 oscurece la superficie completamente, 50 reduce el brillo y 100 conserva la imagen. **No es transparencia:** no permite ver el fondo estático. Para recuperar el escritorio normal, pulsa Detener. Valor inicial: 85 %.
 - **Volumen 0–100 %:** usa setVolume, mute y unMute de YouTube. 0 silencia el reproductor. Se conserva entre vídeos; no se llama a ninguna API de volumen maestro de Windows. Valor inicial: 20 %.
-- **Calidad automática:** la decide YouTube. No hay un selector de resolución ficticio ni se manipula su DOM.
+- **Calidad visual Auto/Máxima/Económica:** Auto limita el tamaño interno de dibujo a 1080 píxeles de alto, Máxima usa el tamaño completo del escritorio y Económica lo limita a 480 píxeles y amplía la imagen. La resolución del flujo descargado sigue bajo el control adaptativo de YouTube; los modos no fijan 480p, 1080p ni garantizan ahorro de datos.
 
 La transparencia real de WebView2 bajo WorkerW no se ha verificado. Se eligió explícitamente el oscurecimiento; no se activa Form.Opacity ni WS_EX_LAYERED. El filtro también afecta al aspecto del reproductor, incluida su identificación; no hay una capa superpuesta ni recorte para ocultar anuncios o marca. La validación visual del efecto queda pendiente.
 
@@ -67,7 +67,7 @@ Un monitor de 1,5 segundos comprueba el acoplamiento y reajusta dimensiones/DPI.
     WebView2\             perfil del runtime
 ~~~
 
-El JSON contiene schemaVersion, lastUrl, volume, opacity, qualityMode y visualMode. Para conservar el campo solicitado, opacity guarda el valor de **intensidad**, identificado con visualMode: intensity. qualityMode solo admite auto.
+El JSON contiene schemaVersion, lastUrl, volume, opacity, qualityMode y visualMode. Para conservar el campo solicitado, opacity guarda el valor de **intensidad**, identificado con visualMode: intensity. qualityMode admite auto, maximum y economy y se normaliza al cargar.
 
 La carga valida los valores, normaliza la URL y recupera defaults ante JSON dañado o versión desconocida. Se guarda al aplicar, al cerrar el panel y tras 500 ms sin cambios de sliders. La escritura usa un archivo temporal, flush y reemplazo en el mismo directorio; ante un bloqueo breve admite dos reintentos de 25 ms. Si falla, informa y conserva el archivo anterior.
 

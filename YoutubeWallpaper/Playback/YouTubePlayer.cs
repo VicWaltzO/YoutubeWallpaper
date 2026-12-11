@@ -1,6 +1,7 @@
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
+using YoutubeWallpaper.App;
 
 namespace YoutubeWallpaper.Playback;
 
@@ -14,14 +15,16 @@ internal sealed class YouTubePlayer : IDisposable
     private readonly WebView2 view;
     private bool disposed;
     private int desiredVolume, desiredIntensity;
+    private string desiredQualityMode = VisualQuality.Auto;
     public event EventHandler<PlayerEvent>? StateChanged;
 
     public YouTubePlayer(WebView2 view) => this.view = view;
 
-    public async Task InitializeAsync(YouTubeSource source, int volume, int intensity, string dataDirectory, CancellationToken cancellation)
+    public async Task InitializeAsync(YouTubeSource source, int volume, int intensity, string qualityMode, string dataDirectory, CancellationToken cancellation)
     {
         desiredVolume = Math.Clamp(volume, 0, 100);
         desiredIntensity = Math.Clamp(intensity, 0, 100);
+        desiredQualityMode = VisualQuality.Normalize(qualityMode);
         var options = new CoreWebView2EnvironmentOptions("--autoplay-policy=no-user-gesture-required");
         CoreWebView2Environment environment = await CoreWebView2Environment.CreateAsync(
             null, Path.Combine(dataDirectory, "WebView2"), options);
@@ -51,7 +54,7 @@ internal sealed class YouTubePlayer : IDisposable
 
         string url = PlayerOrigin + "/player.html?v=" + (source.VideoId ?? "") +
             "&list=" + (source.PlaylistId ?? "") + "&index=" + source.PlaylistIndex +
-            "&volume=" + desiredVolume + "&intensity=" + desiredIntensity;
+            "&volume=" + desiredVolume + "&intensity=" + desiredIntensity + "&quality=" + desiredQualityMode;
         core.Navigate(url);
     }
 
@@ -64,6 +67,11 @@ internal sealed class YouTubePlayer : IDisposable
     {
         desiredIntensity = Math.Clamp(value, 0, 100);
         Send(new { command = "intensity", value = desiredIntensity });
+    }
+    public void SetQualityMode(string mode)
+    {
+        desiredQualityMode = VisualQuality.Normalize(mode);
+        Send(new { command = "quality", value = desiredQualityMode });
     }
     public void Resume() => Send(new { command = "resume" });
 
@@ -85,6 +93,7 @@ internal sealed class YouTubePlayer : IDisposable
             {
                 SetVolume(desiredVolume);
                 SetIntensity(desiredIntensity);
+                SetQualityMode(desiredQualityMode);
             }
             if (kind is "ready" or "playing" or "paused" or "buffering" or "ended" or "error" or "blocked")
                 StateChanged?.Invoke(this, new(kind, code));

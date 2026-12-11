@@ -88,6 +88,10 @@ internal static class Program
         var loaded = store.Load(out notice);
         Check(loaded.Volume == 0 && loaded.Opacity == 50 && loaded.LastUrl == "https://www.youtube.com/watch?v=M7lc1UVf-VE", "Roundtrip y URL canónica");
         Check(!File.ReadAllText(store.FilePath).Contains("secret"), "JSON sin seguimiento");
+        Check(store.Save(new() { QualityMode = VisualQuality.Economy }, out _) &&
+            store.Load(out _).QualityMode == VisualQuality.Economy, "Calidad económica persiste");
+        Check(store.Save(new() { QualityMode = VisualQuality.Maximum }, out _) &&
+            store.Load(out _).QualityMode == VisualQuality.Maximum, "Calidad máxima persiste");
         for (int n = 0; n < 20; n++)
         {
             bool saved = store.Save(new() { Volume = n }, out var writeError);
@@ -143,6 +147,14 @@ internal static class Program
         var volume = Field<AnimatedSlider>(form, "volumeSlider");
         var intensity = Field<AnimatedSlider>(form, "intensitySlider");
         var apply = Field<AnimatedButton>(form, "applyButton");
+        var quality = Field<AnimatedButton>(form, "qualityButton");
+        Check(quality.Text.Contains("Auto"), "Calidad visual inicial automática");
+        quality.PerformClick();
+        Check(quality.Text.Contains("Máxima"), "Botón selecciona máxima");
+        quality.PerformClick();
+        Check(quality.Text.Contains("Económica"), "Botón selecciona económica");
+        quality.PerformClick();
+        Check(quality.Text.Contains("Auto"), "Botón vuelve a automática");
         foreach (var slider in new[] { intensity, volume })
             Check(slider.ValueTextHeight >= TextRenderer.MeasureText("100 %", slider.Font).Height,
                 "Porcentaje: la fila reserva toda la altura del texto");
@@ -333,6 +345,21 @@ internal static class Program
         {
             var firstSurface = Field<WallpaperForm>(host, "surface");
             Check(DesktopInterop.IsWindow(firstSurface.SurfaceHandle), "Host separado del panel");
+            var qualityButton = Field<AnimatedButton>(form, "qualityButton");
+            foreach (var (label, cap) in new[] { ("Máxima", 0), ("Económica", 480), ("Auto", 1080) })
+            {
+                qualityButton.PerformClick();
+                await Task.Delay(120);
+                string result = await firstSurface.View.ExecuteScriptAsync("({mode: quality, height: Math.round(player.getIframe().getBoundingClientRect().height), internalHeight: Math.round(parseFloat(player.getIframe().style.height)), viewportHeight: document.documentElement.clientHeight})");
+                using var qualitySnapshot = JsonDocument.Parse(result);
+                var qualityState = qualitySnapshot.RootElement;
+                int viewportHeight = qualityState.GetProperty("viewportHeight").GetInt32();
+                int expected = cap == 0 ? viewportHeight : Math.Min(cap, viewportHeight);
+                Check(qualityButton.Text.Contains(label) &&
+                    qualityState.GetProperty("internalHeight").GetInt32() == expected &&
+                    Math.Abs(qualityState.GetProperty("height").GetInt32() - viewportHeight) <= 1,
+                    "Modo visual " + label + ": tamaño interno y pantalla completa");
+            }
             form.Close();
             await Task.Delay(1500);
             Check(!form.Visible && host.Status.State == PlaybackState.Playing && host.IsActive, "T10 reproducción con panel oculto");

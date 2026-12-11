@@ -13,6 +13,7 @@ public partial class Form1 : Form
     private readonly System.Windows.Forms.Timer saveTimer = new() { Interval = 500 };
     private bool exiting, resourcesReleased;
     private string savedUrl;
+    private string qualityMode = VisualQuality.Auto;
     private string? notice;
 
     public Form1() : this(new SettingsStore()) { }
@@ -27,6 +28,8 @@ public partial class Form1 : Form
         urlBox.Text = settings.LastUrl;
         volumeSlider.Value = settings.Volume;
         intensitySlider.Value = settings.Opacity;
+        qualityMode = settings.QualityMode;
+        UpdateQualityButton();
         wallpaper = new(settingsStore.DirectoryPath);
         tray = new(ShowConfiguration, ApplyOrResume, wallpaper.Stop, ExitApplication);
         wallpaper.StatusChanged += (_, status) =>
@@ -36,6 +39,13 @@ public partial class Form1 : Form
         };
         applyButton.Click += async (_, _) => await ApplyWallpaperAsync();
         stopButton.Click += (_, _) => wallpaper.Stop();
+        qualityButton.Click += (_, _) =>
+        {
+            qualityMode = VisualQuality.Next(qualityMode);
+            UpdateQualityButton();
+            wallpaper.SetQualityMode(qualityMode);
+            QueueSave();
+        };
         urlBox.TextChanged += (_, _) => RefreshStatus();
         volumeSlider.ValueChanged += (_, _) =>
         {
@@ -65,7 +75,7 @@ public partial class Form1 : Form
         urlBox.Text = savedUrl;
         notice = null;
         SaveSettings();
-        await wallpaper.ApplyAsync(source, volumeSlider.Value, intensitySlider.Value);
+        await wallpaper.ApplyAsync(source, volumeSlider.Value, intensitySlider.Value, qualityMode);
     }
 
     private async void ApplyOrResume()
@@ -78,9 +88,10 @@ public partial class Form1 : Form
     }
 
     private void QueueSave() { saveTimer.Stop(); saveTimer.Start(); }
+    private void UpdateQualityButton() => qualityButton.Text = "Calidad visual: " + VisualQuality.Label(qualityMode);
     private void SaveSettings()
     {
-        if (!settingsStore.Save(new() { LastUrl = savedUrl, Volume = volumeSlider.Value, Opacity = intensitySlider.Value }, out string? error))
+        if (!settingsStore.Save(new() { LastUrl = savedUrl, Volume = volumeSlider.Value, Opacity = intensitySlider.Value, QualityMode = qualityMode }, out string? error))
         {
             notice = error;
             RefreshStatus();

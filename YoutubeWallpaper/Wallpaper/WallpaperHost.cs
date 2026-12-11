@@ -21,6 +21,7 @@ internal sealed class WallpaperHost : IDisposable
     private bool disposed;
     private Rectangle screenBounds;
     private int desiredVolume, desiredIntensity;
+    private string desiredQualityMode = VisualQuality.Auto;
     private uint desktopDpi;
     private DateTime loadingSince;
     public WallpaperStatus Status { get; private set; } = new(PlaybackState.Inactive);
@@ -35,7 +36,7 @@ internal sealed class WallpaperHost : IDisposable
         monitor.Tick += MonitorDesktop;
     }
 
-    public async Task ApplyAsync(YouTubeSource source, int volume, int intensity)
+    public async Task ApplyAsync(YouTubeSource source, int volume, int intensity, string qualityMode = VisualQuality.Auto)
     {
         ObjectDisposedException.ThrowIf(disposed, this);
         ReleaseResources();
@@ -44,6 +45,7 @@ internal sealed class WallpaperHost : IDisposable
         loading = cancellation;
         desiredVolume = Math.Clamp(volume, 0, 100);
         desiredIntensity = Math.Clamp(intensity, 0, 100);
+        desiredQualityMode = VisualQuality.Normalize(qualityMode);
         Source = source;
         SetStatus(PlaybackState.Loading);
         loadingSince = DateTime.UtcNow;
@@ -62,7 +64,7 @@ internal sealed class WallpaperHost : IDisposable
             desktopDpi = DesktopInterop.GetDpiForWindow(target.Parent);
             player = new(surface.View);
             player.StateChanged += OnPlayerState;
-            await player.InitializeAsync(source, desiredVolume, desiredIntensity, dataDirectory, cancellation.Token);
+            await player.InitializeAsync(source, desiredVolume, desiredIntensity, desiredQualityMode, dataDirectory, cancellation.Token);
             if (request != generation || disposed) return;
             // "Reproduciendo" is only set by YouTube's actual playing event.
         }
@@ -96,6 +98,11 @@ internal sealed class WallpaperHost : IDisposable
     {
         desiredIntensity = Math.Clamp(intensity, 0, 100);
         ControlPlayer(() => player?.SetIntensity(desiredIntensity));
+    }
+    public void SetQualityMode(string mode)
+    {
+        desiredQualityMode = VisualQuality.Normalize(mode);
+        ControlPlayer(() => player?.SetQualityMode(desiredQualityMode));
     }
     public void Resume() => ControlPlayer(() =>
     {
